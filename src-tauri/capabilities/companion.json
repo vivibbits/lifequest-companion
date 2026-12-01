@@ -1,0 +1,5 @@
+{
+  "identifier": "companion",
+  "windows": ["companion"],
+  "permissions": ["core:default"]
+}

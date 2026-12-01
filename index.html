@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LifeQuest Companion</title>
+    <link rel="stylesheet" href="main.css">
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <main id="controls">
+      <section id="workshop" class="panel" hidden aria-labelledby="workshop-title">
+        <header>
+          <h1 id="workshop-title">Workshop</h1>
+          <button id="close-workshop" type="button" aria-label="Close Workshop">×</button>
+        </header>
+        <label for="duration">Timer length (minutes)</label>
+        <input id="duration" type="number" min="1" max="180" value="25">
+        <fieldset>
+          <legend>Pet</legend>
+          <p id="pet-name" class="pack-name">Mint rabbit</p>
+          <div class="pack-actions">
+            <button id="import-pet" type="button">Load pet</button>
+            <button id="remove-pet" type="button" hidden>Restore starter</button>
+          </div>
+          <input id="pet-file" type="file" accept=".petpack,.glb" hidden>
+        </fieldset>
+        <fieldset>
+          <legend>Item</legend>
+          <p id="item-name" class="pack-name">No item installed</p>
+          <div class="pack-actions">
+            <button id="import-item" type="button">Load item</button>
+            <button id="remove-item" type="button" hidden>Remove</button>
+          </div>
+          <input id="item-file" type="file" accept=".petitem,.glb" hidden>
+        </fieldset>
+        <div class="pack-actions loadout-actions">
+          <button id="export-loadout" type="button">Export loadout</button>
+          <button id="import-loadout" type="button">Import loadout</button>
+          <input id="loadout-file" type="file" accept=".lqcompanion" hidden>
+        </div>
+        <p id="workshop-status" role="status"></p>
+      </section>
+      <section id="orb" aria-label="Timer Orb">
+        <p id="timer-state" aria-live="polite">Ready</p>
+        <output id="clock" role="timer" aria-label="Time remaining">25:00</output>
+        <div class="timer-actions">
+          <button id="toggle" type="button">Start</button>
+          <button id="reset" type="button" aria-label="Reset timer" title="Reset timer">↺</button>
+        </div>
+        <button id="open-workshop" type="button" aria-controls="workshop" aria-expanded="false">Workshop</button>
+      </section>
+    </main>
+  </body>
+</html>

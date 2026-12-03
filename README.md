@@ -35,3 +35,12 @@ npm run installer
 The preview runs at `http://127.0.0.1:5178`. Use `npx tauri dev` for the native transparent overlay and tray. The NSIS installer is generated under `src-tauri/target/release/bundle/nsis/`.
 
 The web entry point is `src/main.ts`, rendering lives in `src/stage.ts`, and the native overlay is in `src-tauri/src/main.rs`. The `src/workshop` modules decode the same item assets as LifeQuest. `src/loadout.ts` is the versioned transfer interface. Keep that interface backward compatible when changing the source format.
+
+## Browser release check
+
+```sh
+npx playwright-core install chromium
+npm run test:browser
+```
+
+The test builds and serves the static bundle on loopback, then checks timer persistence, creator asset import and loadout transfer. Set `LIFEQUEST_CHROMIUM` to use an existing Chromium executable.

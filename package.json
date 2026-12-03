@@ -8,7 +8,8 @@
     "preview": "node build.mjs --serve",
     "check": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
-    "installer": "tauri build --bundles nsis"
+    "installer": "tauri build --bundles nsis",
+    "test:browser": "npm run build && node tools/check-browser.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0",
@@ -19,6 +20,7 @@
     "@tauri-apps/cli": "2.13.0",
     "@types/three": "0.162.0",
     "esbuild": "0.28.1",
+    "playwright-core": "1.63.0",
     "typescript": "5.7.3"
   }
 }

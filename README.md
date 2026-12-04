@@ -36,6 +36,22 @@ The preview runs at `http://127.0.0.1:5178`. Use `npx tauri dev` for the native 
 
 The web entry point is `src/main.ts`, rendering lives in `src/stage.ts`, and the native overlay is in `src-tauri/src/main.rs`. The `src/workshop` modules decode the same item assets as LifeQuest. `src/loadout.ts` is the versioned transfer interface. Keep that interface backward compatible when changing the source format.
 
+## Windows updates
+
+Open **Workshop → Check for updates**. Select **Install update** when a new version appears. An update keeps your timer and Workshop data. If you use 0.1.0, install a current signed release from GitHub once. Local builds made with `npm run installer` open GitHub Releases for manual downloads.
+
+### Publish a signed release
+
+Use the same Tauri signing key for future releases. Keep its private key and password in the project owner's secret storage. Set `TAURI_UPDATE_PUBLIC_KEY` to the public key and supply `TAURI_SIGNING_PRIVATE_KEY` to the build. Set `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if the key has a password.
+
+Configure the `companion-signing` environment in the public GitHub repository. Set `TAURI_UPDATE_PUBLIC_KEY` as an environment variable and enter the private key and optional password as environment secrets. Run **Prepare signed Windows release** from `main` with the version you intend to ship. It checks Companion, signs the setup, and attaches all three assets to a draft. Review the installer, checksum, and update feed, then publish the draft as the latest stable release.
+
+To build the release assets locally, follow these steps.
+
+1. Set the same version in the npm package and lockfile, Tauri configuration, and Cargo package and lockfile. Run the release checks below.
+2. On Windows x64, run `npm run installer:signed`. Find the installer and its matching `.exe.sig` in the NSIS bundle directory.
+3. Run `node tools/write-update-manifest.mjs "<path-to-installer.exe.sig>" latest.json`. Use the installer asset name printed by the script. Attach the setup, its SHA-256 checksum, and `latest.json` to the matching tag. Mark it as the latest stable release after all assets are attached.
+
 ## Browser release check
 
 ```sh

@@ -1,6 +1,6 @@
 {
   "name": "lifequest-companion",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,10 +9,12 @@
     "check": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
     "installer": "tauri build --bundles nsis",
-    "test:browser": "npm run build && node tools/check-browser.mjs"
+    "test:browser": "npm run build && node tools/check-browser.mjs",
+    "installer:signed": "node tools/build-signed-installer.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-updater": "2.10.0",
     "jszip": "3.10.1",
     "three": "0.162.0"
   },

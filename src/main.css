@@ -66,5 +66,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--lq-accent);
 .panel fieldset { margin: 8px 0 0; padding: 5px 7px 7px; border: 1px solid var(--lq-line); border-radius: 9px; }
 .pack-name { margin: 0 0 5px; color: var(--lq-muted); overflow-wrap: anywhere; }
 .loadout-actions { margin-top: 8px; }
-#workshop-status { margin: 5px 0 0; }
-#workshop-status:empty { display: none; }
+#workshop-status, #update-status { margin: 5px 0 0; }
+#workshop-status:empty, #update-status:empty { display: none; }
+#app-updates { margin-top: 8px; }

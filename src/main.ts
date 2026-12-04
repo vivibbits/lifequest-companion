@@ -5,6 +5,7 @@ import { loadCreatorAsset, type CreatorAsset, type PackKind } from './packs';
 import { CompanionStage } from './stage';
 import { countdownAt, createCountdown, formatCountdown, remainingSeconds, restoreCountdown, toggleCountdown } from './timer';
 import { disposeWorkshopAsset } from './workshop/workshopLoader';
+import { connectUpdates } from './updates';
 import './main.css';
 
 function element<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -124,7 +125,8 @@ resize.observe(orb);
 resize.observe(workshop);
 window.addEventListener('resize', syncHitAreas);
 syncHitAreas();
-if (!isTauri()) document.body.classList.add('preview');
+if (isTauri()) connectUpdates();
+else document.body.classList.add('preview');
 
 function showPack(kind: PackKind, name?: string): void {
   element(`${kind}-name`).textContent = name ?? (kind === 'pet' ? 'Mint rabbit' : 'No item installed');

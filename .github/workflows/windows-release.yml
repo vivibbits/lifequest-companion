@@ -1,0 +1,103 @@
+name: Prepare signed Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Companion version from main, for example 0.1.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: companion-windows-release
+
+jobs:
+  build:
+    if: github.repository == 'vivibbits/lifequest-companion' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    environment: companion-signing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Verify the requested release version
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:RELEASE_VERSION
+          if ($version -cnotmatch '^\d+\.\d+\.\d+$') { throw 'Enter a stable version such as 0.1.1' }
+          $versions = @(
+            ((Get-Content package.json -Raw | ConvertFrom-Json).version)
+            ((Get-Content package-lock.json -Raw | ConvertFrom-Json -AsHashtable).version)
+            ((Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version)
+            ((Select-String '^version = "(.*)"$' src-tauri/Cargo.toml | Select-Object -First 1).Matches[0].Groups[1].Value)
+          )
+          if ($versions | Where-Object { $_ -cne $version }) { throw 'Release version differs from the source version' }
+      - run: rustup update stable
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npx playwright-core install chromium
+      - run: npm run test:browser
+      - name: Build and sign the installer
+        env:
+          TAURI_UPDATE_PUBLIC_KEY: ${{ vars.TAURI_UPDATE_PUBLIC_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run installer:signed
+      - name: Prepare the three release assets
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:RELEASE_VERSION
+          $bundle = "src-tauri/target/release/bundle/nsis/LifeQuest Companion_${version}_x64-setup.exe"
+          $installer = "LifeQuest-Companion_${version}_x64-setup.exe"
+          New-Item -ItemType Directory -Path release-assets | Out-Null
+          node tools/write-update-manifest.mjs "$bundle.sig" release-assets/latest.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item -LiteralPath $bundle -Destination "release-assets/$installer"
+          $hash = (Get-FileHash -LiteralPath "release-assets/$installer" -Algorithm SHA256).Hash.ToLowerInvariant()
+          $checksum = Join-Path $PWD "release-assets/SHA256.txt"
+          [IO.File]::WriteAllText($checksum, "$hash  $installer" + [char]10)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-windows-release
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-windows-release
+          path: release-assets
+      - name: Create the draft release with its assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          installer="LifeQuest-Companion_${RELEASE_VERSION}_x64-setup.exe"
+          (
+            cd release-assets
+            sha256sum --check SHA256.txt
+          )
+          gh release create "v${RELEASE_VERSION}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --draft --generate-notes --title "LifeQuest Companion ${RELEASE_VERSION}" \
+            "release-assets/$installer" release-assets/latest.json release-assets/SHA256.txt

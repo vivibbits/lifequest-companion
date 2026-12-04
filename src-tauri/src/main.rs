@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::Deserialize;
+use tauri_plugin_opener::OpenerExt;
 use std::{sync::Mutex, thread, time::Duration};
 use tauri::{
     menu::{Menu, MenuItem},
@@ -26,6 +27,23 @@ fn set_hit_areas(areas: Vec<HitArea>, state: tauri::State<'_, HitAreas>) -> Resu
     }
     *state.0.lock().map_err(|_| "Hit area state unavailable")? = areas;
     Ok(())
+}
+
+#[tauri::command]
+fn companion_updates_configured(app: tauri::AppHandle) -> bool {
+    app.config()
+        .plugins.0.get("updater")
+        .is_some_and(|config| {
+            config.get("pubkey").and_then(|key| key.as_str()).is_some_and(|key| !key.trim().is_empty())
+                && config.get("endpoints").and_then(|urls| urls.as_array()).is_some_and(|urls| !urls.is_empty())
+        })
+}
+
+#[tauri::command]
+fn open_companion_releases(app: tauri::AppHandle) -> Result<(), String> {
+    app.opener()
+        .open_url("https://github.com/vivibbits/lifequest-companion/releases/latest", None::<&str>)
+        .map_err(|error| error.to_string())
 }
 
 fn show_overlay(window: &WebviewWindow) -> tauri::Result<()> {
@@ -78,8 +96,14 @@ fn main() {
                 let _ = show_overlay(&window);
             }
         }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_opener::init())
         .manage(HitAreas::default())
-        .invoke_handler(tauri::generate_handler![set_hit_areas])
+        .invoke_handler(tauri::generate_handler![
+            set_hit_areas,
+            companion_updates_configured,
+            open_companion_releases
+        ])
         .setup(|app| {
             let window = app
                 .get_webview_window("companion")

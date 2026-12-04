@@ -73,6 +73,38 @@ try {
   assert.equal(webgl, true);
   assert.deepEqual(errors, []);
   console.log('Companion smoke passed: countdown, reload, custom assets, removal, and loadout transfer.');
+
+  const updatePage = await context.newPage();
+  await updatePage.addInitScript(() => {
+    let callbackId = 0;
+    window.isTauri = true;
+    window.updateCalls = [];
+    window.__TAURI_INTERNALS__ = {
+      transformCallback() { return ++callbackId; },
+      unregisterCallback() {},
+      async invoke(command, args) {
+        window.updateCalls.push(command);
+        if (command === 'companion_updates_configured') return true;
+        if (command === 'plugin:updater|check') {
+          if (args.timeout !== 15_000) throw new Error('Update check timeout missing');
+          return { rid: 1, version: '0.1.2', currentVersion: '0.1.1', rawJson: {} };
+        }
+        if (command === 'plugin:updater|download_and_install') throw new Error('Simulated offline installer');
+      },
+    };
+  });
+  await updatePage.goto('http://127.0.0.1:' + server.address().port);
+  const updateButton = name => updatePage.getByRole('button', { name, exact: true });
+  await updateButton('Workshop').click();
+  await updateButton('Check for updates').click();
+  await updatePage.getByText('Companion 0.1.2 is available.').waitFor();
+  assert.equal((await updatePage.evaluate(() => window.updateCalls)).includes('plugin:updater|download_and_install'), false);
+  await updateButton('Install update').click();
+  await updatePage.getByText('Could not install the update. Try again or view downloads.').waitFor();
+  await updateButton('View downloads').click();
+  await updatePage.getByText('Opened the Companion downloads page.').waitFor();
+  assert.equal((await updatePage.evaluate(() => window.updateCalls)).includes('open_companion_releases'), true);
+  console.log('Companion update smoke passed: check, explicit install, fallback and retry state.');
 } finally {
   try { await browser?.close(); } finally { server.close(); }
 }

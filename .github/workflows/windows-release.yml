@@ -68,7 +68,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item -LiteralPath $bundle -Destination "release-assets/$installer"
           $hash = (Get-FileHash -LiteralPath "release-assets/$installer" -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $installer" | Set-Content release-assets/SHA256.txt -Encoding utf8
+          $checksum = Join-Path $PWD "release-assets/SHA256.txt"
+          [IO.File]::WriteAllText($checksum, "$hash  $installer" + [char]10)
       - uses: actions/upload-artifact@v4
         with:
           name: signed-windows-release
